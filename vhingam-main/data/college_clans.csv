@@ -1,0 +1,121 @@
+Enrollment_No,Name,Department,Year,Clan
+0101CS231001,Dev Joshi,Computer Science & Engineering,2nd Year,Phoenix
+0101CS231002,Aryan Chauhan,Computer Science & Engineering,4th Year,Valiant (Vayu)
+0101CS231003,Kavya Sharma,Computer Science & Engineering,2nd Year,Valiant (Vayu)
+0101CS231004,Ishaan Nair,Computer Science & Engineering,4th Year,Valiant (Vayu)
+0101CS231005,Rohan Sharma,Computer Science & Engineering,2nd Year,strong wolf
+0101CS231006,Yash Pandey,Computer Science & Engineering,4th Year,black panther
+0101CS231007,Divya Nair,Computer Science & Engineering,4th Year,Valiant (Vayu)
+0101CS231008,Manish Mehta,Computer Science & Engineering,3rd Year,Phoenix
+0101CS231009,Kavya Patel,Computer Science & Engineering,3rd Year,Phoenix
+0101CS231010,Sneha Chauhan,Computer Science & Engineering,4th Year,Phoenix
+0101CS231011,Neha Singh,Computer Science & Engineering,4th Year,black panther
+0101CS231012,Aryan Gupta,Computer Science & Engineering,3rd Year,strong wolf
+0101CS231013,Varun Nair,Computer Science & Engineering,3rd Year,Valiant (Vayu)
+0101CS231014,Pooja Patel,Computer Science & Engineering,3rd Year,strong wolf
+0101CS231015,Rohan Kumar,Computer Science & Engineering,4th Year,strong wolf
+0101CS231016,Manish Iyer,Computer Science & Engineering,2nd Year,strong wolf
+0101CS231017,Dev Shah,Computer Science & Engineering,3rd Year,black panther
+0101CS231018,Divya Singh,Computer Science & Engineering,4th Year,black panther
+0101CS231019,Vikas Chauhan,Computer Science & Engineering,2nd Year,Phoenix
+0101CS231020,Chinmay Joshi,Computer Science & Engineering,4th Year,black panther
+0101EC231021,Aditi Sharma,Electronics & Communication,2nd Year,strong wolf
+0101EC231022,Sneha Singh,Electronics & Communication,3rd Year,Valiant (Vayu)
+0101EC231023,Vikas Mishra,Electronics & Communication,3rd Year,strong wolf
+0101EC231024,Sneha Iyer,Electronics & Communication,4th Year,Phoenix
+0101EC231025,Ananya Mehta,Electronics & Communication,3rd Year,Phoenix
+0101EC231026,Vikas Mishra,Electronics & Communication,4th Year,Valiant (Vayu)
+0101EC231027,Ishaan Yadav,Electronics & Communication,3rd Year,black panther
+0101EC231028,Vikas Nair,Electronics & Communication,3rd Year,Valiant (Vayu)
+0101EC231029,Ananya Singh,Electronics & Communication,3rd Year,Valiant (Vayu)
+0101EC231030,Rohan Shah,Electronics & Communication,2nd Year,Valiant (Vayu)
+0101EC231031,Siddharth Patel,Electronics & Communication,4th Year,black panther
+0101EC231032,Rohan Mehta,Electronics & Communication,2nd Year,black panther
+0101EC231033,Kavya Pandey,Electronics & Communication,2nd Year,black panther
+0101EC231034,Sakshi Yadav,Electronics & Communication,3rd Year,Phoenix
+0101EC231035,Aryan Mehta,Electronics & Communication,3rd Year,strong wolf
+0101EC231036,Aditi Shah,Electronics & Communication,2nd Year,strong wolf
+0101EC231037,Aditi Mehta,Electronics & Communication,2nd Year,black panther
+0101EC231038,Riya Kumar,Electronics & Communication,2nd Year,Phoenix
+0101EC231039,Amit Reddy,Electronics & Communication,2nd Year,strong wolf
+0101EC231040,Sneha Mishra,Electronics & Communication,2nd Year,Phoenix
+0101ME231041,Manish Singh,Mechanical Engineering,3rd Year,strong wolf
+0101ME231042,Sneha Yadav,Mechanical Engineering,3rd Year,Phoenix
+0101ME231043,Aryan Reddy,Mechanical Engineering,2nd Year,Valiant (Vayu)
+0101ME231044,Aryan Pandey,Mechanical Engineering,2nd Year,Phoenix
+0101ME231045,Sneha Iyer,Mechanical Engineering,4th Year,Phoenix
+0101ME231046,Yash Iyer,Mechanical Engineering,4th Year,Phoenix
+0101ME231047,Rohan Sharma,Mechanical Engineering,4th Year,strong wolf
+0101ME231048,Divya Pandey,Mechanical Engineering,4th Year,black panther
+0101ME231049,Yash Pandey,Mechanical Engineering,2nd Year,Valiant (Vayu)
+0101ME231050,Sneha Mishra,Mechanical Engineering,3rd Year,Valiant (Vayu)
+0101ME231051,Dev Shah,Mechanical Engineering,4th Year,Phoenix
+0101ME231052,Dev Reddy,Mechanical Engineering,2nd Year,strong wolf
+0101ME231053,Aryan Shah,Mechanical Engineering,3rd Year,Valiant (Vayu)
+0101ME231054,Kavya Singh,Mechanical Engineering,3rd Year,black panther
+0101ME231055,Pooja Gupta,Mechanical Engineering,3rd Year,black panther
+0101ME231056,Priya Yadav,Mechanical Engineering,3rd Year,strong wolf
+0101ME231057,Siddharth Sharma,Mechanical Engineering,4th Year,strong wolf
+0101ME231058,Siddharth Kumar,Mechanical Engineering,2nd Year,black panther
+0101ME231059,Varun Chauhan,Mechanical Engineering,2nd Year,black panther
+0101ME231060,Sakshi Gupta,Mechanical Engineering,3rd Year,Valiant (Vayu)
+0101CE231061,Priya Sharma,Civil Engineering,2nd Year,Phoenix
+0101CE231062,Dev Singh,Civil Engineering,3rd Year,strong wolf
+0101CE231063,Aarav Verma,Civil Engineering,2nd Year,strong wolf
+0101CE231064,Pooja Mehta,Civil Engineering,4th Year,Valiant (Vayu)
+0101CE231065,Amit Verma,Civil Engineering,2nd Year,strong wolf
+0101CE231066,Pooja Nair,Civil Engineering,2nd Year,strong wolf
+0101CE231067,Sneha Sharma,Civil Engineering,3rd Year,strong wolf
+0101CE231068,Siddharth Kumar,Civil Engineering,4th Year,black panther
+0101CE231069,Aarav Reddy,Civil Engineering,2nd Year,Valiant (Vayu)
+0101CE231070,Neha Kumar,Civil Engineering,4th Year,Valiant (Vayu)
+0101CE231071,Varun Shah,Civil Engineering,3rd Year,black panther
+0101CE231072,Ishaan Singh,Civil Engineering,4th Year,black panther
+0101CE231073,Sneha Yadav,Civil Engineering,3rd Year,Phoenix
+0101CE231074,Ananya Patel,Civil Engineering,2nd Year,black panther
+0101CE231075,Aarav Reddy,Civil Engineering,3rd Year,Valiant (Vayu)
+0101CE231076,Sneha Reddy,Civil Engineering,3rd Year,Phoenix
+0101CE231077,Priya Gupta,Civil Engineering,4th Year,Phoenix
+0101CE231078,Aditi Iyer,Civil Engineering,3rd Year,Phoenix
+0101CE231079,Riya Mishra,Civil Engineering,4th Year,black panther
+0101CE231080,Aditi Joshi,Civil Engineering,2nd Year,Valiant (Vayu)
+0101IT231081,Neha Verma,Information Technology,2nd Year,Phoenix
+0101IT231082,Pooja Iyer,Information Technology,4th Year,Phoenix
+0101IT231083,Rahul Iyer,Information Technology,4th Year,black panther
+0101IT231084,Rahul Verma,Information Technology,3rd Year,Valiant (Vayu)
+0101IT231085,Ananya Patel,Information Technology,4th Year,black panther
+0101IT231086,Varun Mehta,Information Technology,2nd Year,Phoenix
+0101IT231087,Chinmay Joshi,Information Technology,4th Year,black panther
+0101IT231088,Aarav Sharma,Information Technology,3rd Year,Valiant (Vayu)
+0101IT231089,Aditi Shah,Information Technology,2nd Year,Valiant (Vayu)
+0101IT231090,Kavya Chauhan,Information Technology,4th Year,strong wolf
+0101IT231091,Dev Gupta,Information Technology,2nd Year,strong wolf
+0101IT231092,Ananya Shah,Information Technology,2nd Year,Phoenix
+0101IT231093,Sakshi Mehta,Information Technology,3rd Year,black panther
+0101IT231094,Divya Gupta,Information Technology,4th Year,strong wolf
+0101IT231095,Neha Reddy,Information Technology,2nd Year,Phoenix
+0101IT231096,Vikas Verma,Information Technology,4th Year,black panther
+0101IT231097,Ananya Iyer,Information Technology,3rd Year,Valiant (Vayu)
+0101IT231098,Priya Patel,Information Technology,2nd Year,strong wolf
+0101IT231099,Pooja Mishra,Information Technology,4th Year,strong wolf
+0101IT231100,Riya Nair,Information Technology,3rd Year,Valiant (Vayu)
+0101EE231101,Ishaan Sharma,Electrical Engineering,2nd Year,black panther
+0101EE231102,Amit Sharma,Electrical Engineering,4th Year,black panther
+0101EE231103,Kavya Patel,Electrical Engineering,2nd Year,black panther
+0101EE231104,Divya Chauhan,Electrical Engineering,3rd Year,Phoenix
+0101EE231105,Tanmay Chauhan,Electrical Engineering,2nd Year,strong wolf
+0101EE231106,Ishaan Mishra,Electrical Engineering,4th Year,Valiant (Vayu)
+0101EE231107,Amit Chauhan,Electrical Engineering,3rd Year,Phoenix
+0101EE231108,Chinmay Mehta,Electrical Engineering,2nd Year,strong wolf
+0101EE231109,Divya Chauhan,Electrical Engineering,2nd Year,Valiant (Vayu)
+0101EE231110,Aryan Singh,Electrical Engineering,4th Year,strong wolf
+0101EE231111,Varun Mehta,Electrical Engineering,4th Year,Valiant (Vayu)
+0101EE231112,Rohan Gupta,Electrical Engineering,3rd Year,Phoenix
+0101EE231113,Rohan Singh,Electrical Engineering,3rd Year,strong wolf
+0101EE231114,Dev Chauhan,Electrical Engineering,2nd Year,Phoenix
+0101EE231115,Priya Joshi,Electrical Engineering,3rd Year,Valiant (Vayu)
+0101EE231116,Ananya Mishra,Electrical Engineering,3rd Year,Phoenix
+0101EE231117,Chinmay Kumar,Electrical Engineering,2nd Year,black panther
+0101EE231118,Vikas Mishra,Electrical Engineering,2nd Year,black panther
+0101EE231119,Siddharth Sharma,Electrical Engineering,4th Year,strong wolf
+0101EE231120,Sakshi Singh,Electrical Engineering,2nd Year,Valiant (Vayu)
