@@ -96,11 +96,12 @@ def show_clan_dialog(student, enrollment_col):
     enrollment_label = escape(str(student[enrollment_col]))
     year_html = f'<div class="student-detail-item"><strong>Year</strong>{escape(str(year))}</div>' if year else ''
     card_html = (
-        f'<div class="clan-result"><div class="clan-card">'
+        f'<div class="clan-card">'
         f'<div class="clan-badge">Your official clan</div>'
         f'<div class="clan-heading">'
         f'{clan_logo_html}'
         f'<h2>{clan_label}</h2>'
+        f'<a class="vote-clan-link" href="{escape(load_vote_url(), quote=True)}" target="_blank" rel="noopener noreferrer">Vote for your clan ↗</a>'
         f'</div>'
         f"<p>You're part of {clan_label}. Find your teammates below and show up for your side.</p>"
         f'<div class="student-details">'
@@ -109,8 +110,6 @@ def show_clan_dialog(student, enrollment_col):
         f'<div class="student-detail-item"><strong>Department</strong>{dept_label}</div>'
         f'{year_html}'
         f'</div></div>'
-        f'<a class="vote-clan-link" href="{escape(load_vote_url(), quote=True)}" target="_blank" rel="noopener noreferrer">Vote for your clan ↗</a>'
-        f'</div>'
     )
     st.markdown(card_html, unsafe_allow_html=True)
 
