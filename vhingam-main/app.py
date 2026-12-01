@@ -1,370 +1,28 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
 import io
 import os
 import json
 import hashlib
 import base64
-from allocator import allocate_clans_balanced, generate_sample_data, DEFAULT_CLANS
+from html import escape
+from pathlib import Path
+from allocator import allocate_clans_balanced, generate_sample_data
 
 # Page configuration
 st.set_page_config(
-    page_title="College Clan Portal",
+    page_title="Find Your Clan | HAVEAPICK Campus",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
-import streamlit.components.v1 as components
+# Keep the Streamlit widgets and the campus UI on the same brand palette.
+with open(Path(__file__).parent / "assets" / "theme.css", encoding="utf-8") as theme_file:
+    st.markdown(f"<style>{theme_file.read()}</style>", unsafe_allow_html=True)
 
-# College Background Image URL
-COLLEGE_BG_URL = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR67HV91q9oTsCFV5_s3Sit3wkPIKaJ2W_n-L-B4qCyaLb1GfvDgMNUhfVp&s=10"
-
-# Custom Styling (Bespoke Glassmorphic UI)
-st.markdown(f"""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
-
-    :root {{
-        --glass-bg: rgba(255, 255, 255, 0.42);
-        --glass-bg-strong: rgba(255, 255, 255, 0.58);
-        --glass-border: rgba(255, 255, 255, 0.55);
-        --glass-highlight: rgba(255, 255, 255, 0.75);
-        --text-primary: #09090B;
-        --text-secondary: #3F3F46;
-    }}
-
-    html, body, [class*="css"] {{
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        color: var(--text-primary);
-    }}
-
-    /* Full-bleed College Campus Background (untouched, no dark overlay) */
-    .stApp {{
-        background-image: url("{COLLEGE_BG_URL}");
-        background-size: cover;
-        background-position: center center;
-        background-attachment: fixed;
-        background-repeat: no-repeat;
-    }}
-
-    /* Hide default Streamlit chrome & heading anchor links */
-    #MainMenu, footer {{ visibility: hidden; }}
-    header[data-testid="stHeader"] {{
-        background: transparent !important;
-        backdrop-filter: none !important;
-    }}
-    h1 a, h2 a, h3 a, h4 a, [data-testid="stHeaderActionElements"] {{
-        display: none !important;
-        pointer-events: none !important;
-    }}
-
-    .block-container {{
-        padding-top: 2rem !important;
-        padding-bottom: 3rem !important;
-        max-width: 1200px !important;
-    }}
-
-    /* Hero Header */
-    .main-header {{
-        position: relative;
-        background: var(--glass-bg);
-        backdrop-filter: blur(20px) saturate(140%);
-        -webkit-backdrop-filter: blur(20px) saturate(140%);
-        border: 1px solid var(--glass-border);
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--glass-highlight);
-        padding: 2.25rem 2.5rem;
-        border-radius: 20px;
-        margin-bottom: 1.75rem;
-        overflow: hidden;
-    }}
-
-    .main-header::before {{
-        content: "";
-        position: absolute;
-        top: 0; left: 0; right: 0;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-    }}
-
-    .header-kicker {{
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.72rem;
-        font-weight: 600;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: #18181B;
-        background: rgba(255, 255, 255, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.65);
-        padding: 0.32rem 0.85rem;
-        border-radius: 999px;
-        margin-bottom: 0.9rem;
-    }}
-
-    .header-kicker .dot {{
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #09090B;
-    }}
-
-    .main-header h1 {{
-        font-weight: 800;
-        font-size: 2.25rem;
-        line-height: 1.15;
-        margin: 0 0 0.55rem 0;
-        letter-spacing: -0.03em;
-        color: #09090B;
-    }}
-
-    .main-header p {{
-        font-size: 1rem;
-        color: #27272A;
-        margin: 0;
-        max-width: 760px;
-        line-height: 1.55;
-    }}
-
-    /* Segmented Capsule Glass Tabs */
-    .stTabs [data-baseweb="tab-list"] {{
-        gap: 8px;
-        background: var(--glass-bg);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        padding: 6px;
-        border-radius: 999px !important;
-        border: 1px solid var(--glass-border);
-        margin-bottom: 1.25rem;
-        width: fit-content;
-    }}
-
-    .stTabs [data-baseweb="tab"] {{
-        border-radius: 999px !important;
-        padding: 0.55rem 1.4rem;
-        font-weight: 600;
-        font-size: 0.92rem;
-        color: #3F3F46 !important;
-        background: transparent !important;
-        border: none !important;
-        transition: all 0.2s ease;
-    }}
-
-    .stTabs [data-baseweb="tab"]:hover {{
-        color: #09090B !important;
-        background: rgba(255, 255, 255, 0.35) !important;
-    }}
-
-    .stTabs [aria-selected="true"] {{
-        color: #09090B !important;
-        background: rgba(255, 255, 255, 0.72) !important;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    }}
-
-    .stTabs [data-baseweb="tab-highlight"] {{
-        display: none !important;
-    }}
-
-    /* Glassmorphic Inputs, Selectboxes & File Uploader */
-    .stTextInput > div > div > input,
-    .stSelectbox > div > div {{
-        background: rgba(255, 255, 255, 0.52) !important;
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.65) !important;
-        border-radius: 12px !important;
-        color: #09090B !important;
-        font-size: 0.95rem !important;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }}
-
-    .stTextInput > div > div > input:focus {{
-        border-color: rgba(9, 9, 11, 0.45) !important;
-        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45) !important;
-    }}
-
-    [data-testid="stFileUploader"] {{
-        background: rgba(255, 255, 255, 0.42);
-        backdrop-filter: blur(14px);
-        border: 1px dashed rgba(9, 9, 11, 0.25);
-        border-radius: 16px;
-        padding: 1rem;
-    }}
-
-    /* Buttons */
-    .stButton > button, .stDownloadButton > button {{
-        border-radius: 12px !important;
-        font-weight: 600 !important;
-        letter-spacing: -0.01em;
-        border: 1px solid rgba(255, 255, 255, 0.65) !important;
-        background: rgba(255, 255, 255, 0.48) !important;
-        color: #09090B !important;
-        backdrop-filter: blur(10px);
-        transition: all 0.2s ease !important;
-    }}
-
-    .stButton > button:hover, .stDownloadButton > button:hover {{
-        background: rgba(255, 255, 255, 0.72) !important;
-        border-color: rgba(255, 255, 255, 0.9) !important;
-    }}
-
-    .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {{
-        background: #09090B !important;
-        color: #FAFAFA !important;
-        border: 1px solid #09090B !important;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-    }}
-
-    .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {{
-        background: #18181B !important;
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
-    }}
-
-    /* Metrics & Expanders */
-    [data-testid="stMetric"] {{
-        background: var(--glass-bg);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid var(--glass-border);
-        border-radius: 16px;
-        padding: 1.1rem 1.25rem;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), inset 0 1px 0 var(--glass-highlight);
-    }}
-
-    [data-testid="stMetricLabel"] {{
-        color: #94A3B8 !important;
-        font-weight: 600 !important;
-    }}
-
-    [data-testid="stMetricValue"] {{
-        color: #F8FAFC !important;
-        font-weight: 700 !important;
-    }}
-
-    [data-testid="stExpander"] {{
-        background: var(--glass-bg) !important;
-        backdrop-filter: blur(14px);
-        border: 1px solid var(--glass-border) !important;
-        border-radius: 14px !important;
-    }}
-
-    /* Clan Result Card (Refined Glassmorphism) */
-    .clan-card {{
-        position: relative;
-        background: var(--glass-bg-strong);
-        backdrop-filter: blur(22px) saturate(140%);
-        -webkit-backdrop-filter: blur(22px) saturate(140%);
-        border: 1px solid var(--glass-border);
-        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.12), inset 0 1px 0 var(--glass-highlight);
-        padding: 2rem 2.25rem;
-        border-radius: 20px;
-        color: #09090B;
-        margin: 1.5rem 0;
-        overflow: hidden;
-        animation: cardReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-    }}
-
-    @keyframes cardReveal {{
-        from {{ opacity: 0; transform: translateY(14px) scale(0.99); }}
-        to {{ opacity: 1; transform: translateY(0) scale(1); }}
-    }}
-
-    .clan-phoenix {{ border-top: 2px solid rgba(255, 255, 255, 0.45); }}
-    .clan-poseidon {{ border-top: 2px solid rgba(255, 255, 255, 0.45); }}
-    .clan-titans {{ border-top: 2px solid rgba(255, 255, 255, 0.45); }}
-    .clan-valiant {{ border-top: 2px solid rgba(255, 255, 255, 0.45); }}
-    .clan-generic {{ border-top: 2px solid rgba(255, 255, 255, 0.45); }}
-
-    .clan-badge {{
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 0.35rem 0.9rem;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.75);
-        font-family: 'JetBrains Mono', monospace;
-        font-weight: 600;
-        font-size: 0.75rem;
-        margin-bottom: 1rem;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #18181B;
-    }}
-
-    .student-detail-item {{
-        background: rgba(255, 255, 255, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.65);
-        backdrop-filter: blur(8px);
-        border-radius: 12px;
-        padding: 0.85rem 1.1rem;
-        font-size: 0.92rem;
-        color: #09090B;
-    }}
-
-    .student-detail-item strong {{
-        display: block;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: #52525B;
-        margin-bottom: 0.25rem;
-    }}
-
-    .mono-id {{
-        font-family: 'JetBrains Mono', monospace;
-        font-weight: 600;
-        color: #09090B;
-    }}
-
-    /* Bespoke Active Clan Stats Grid */
-    .clan-stats-grid {{
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-        gap: 14px;
-        margin-top: 0.75rem;
-    }}
-
-    .clan-stat-card {{
-        background: var(--glass-bg);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid var(--glass-border);
-        border-radius: 16px;
-        padding: 1.25rem 1.4rem;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), inset 0 1px 0 var(--glass-highlight);
-        transition: transform 0.2s ease, border-color 0.2s ease;
-    }}
-
-    .clan-stat-card:hover {{
-        border-color: rgba(255, 255, 255, 0.75);
-    }}
-
-    .clan-stat-label {{
-        font-size: 0.78rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: #3F3F46;
-        margin-bottom: 0.45rem;
-    }}
-
-    .clan-stat-value {{
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 1.75rem;
-        font-weight: 700;
-        color: #09090B;
-        line-height: 1.1;
-    }}
-
-    .clan-stat-sub {{
-        font-size: 0.78rem;
-        color: #52525B;
-        margin-top: 0.3rem;
-    }}
-</style>
-""", unsafe_allow_html=True)
+PROMO_URL = "https://haveapick.com/?utm_source=campus_clan_finder&utm_medium=event&utm_campaign=college_clans"
+BRAND_MARK = base64.b64encode((Path(__file__).parent / "assets" / "haveapick-ribbon.svg").read_bytes()).decode("ascii")
+MASCOT_ART = base64.b64encode((Path(__file__).parent / "assets" / "haveapick-hooded-mascot-hero.webp").read_bytes()).decode("ascii")
 
 DATA_FILE_CSV = "data/college_clans.csv"
 ADMIN_CONFIG_FILE = "data/admin_config.json"
@@ -402,9 +60,9 @@ def get_clan_logo_html(clan_name: str, size: int = 44) -> str:
         mime = "svg+xml" if ext == "svg" else ("jpeg" if ext in ("jpg", "jpeg") else ext)
         with open(path, "rb") as f:
             b64 = base64.b64encode(f.read()).decode("utf-8")
-        return f'<img src="data:image/{mime};base64,{b64}" alt="{clan_name}" style="width:{size}px;height:{size}px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,0.75);box-shadow:0 4px 12px rgba(0,0,0,0.12);flex-shrink:0;">'
+        return f'<img src="data:image/{mime};base64,{b64}" alt="{escape(str(clan_name), quote=True)} logo" style="width:{size}px;height:{size}px;object-fit:cover;border-radius:12px;flex-shrink:0;">'
     initial = (str(clan_name).strip()[:1] or "C").upper()
-    return f'<span style="display:inline-flex;align-items:center;justify-content:center;width:{size}px;height:{size}px;border-radius:12px;background:rgba(9,9,11,0.88);color:#FAFAFA;font-weight:800;font-size:{int(size*0.48)}px;flex-shrink:0;">{initial}</span>'
+    return f'<span style="display:inline-flex;align-items:center;justify-content:center;width:{size}px;height:{size}px;border-radius:12px;background:#111113;color:#fff;font-weight:800;font-size:{int(size*0.48)}px;flex-shrink:0;">{escape(initial)}</span>'
 
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
@@ -450,31 +108,25 @@ def load_current_database():
     allocated.to_csv(DATA_FILE_CSV, index=False)
     return allocated.astype(str)
 
-def get_clan_style_class(clan_name: str) -> str:
-    clan_lower = str(clan_name).lower()
-    if any(k in clan_lower for k in ["phoenix", "agni", "fire", "red"]):
-        return "clan-phoenix"
-    elif any(k in clan_lower for k in ["poseidon", "jal", "water", "blue"]):
-        return "clan-poseidon"
-    elif any(k in clan_lower for k in ["titan", "prithvi", "earth", "green"]):
-        return "clan-titans"
-    elif any(k in clan_lower for k in ["valiant", "vayu", "air", "thunder", "yellow", "gold"]):
-        return "clan-valiant"
-    return "clan-generic"
-
-def get_clan_icon(clan_name: str) -> str:
-    return ""
-
 # Initialize Session State
 if "db" not in st.session_state:
     st.session_state.db = load_current_database()
 
 # Header
-st.markdown("""
+st.markdown(f"""
 <div class="main-header">
-    <div class="header-kicker"><span class="dot"></span> CAMPUS CLAN MANAGEMENT SYSTEM</div>
-    <h1>College Clan Allocation &amp; Search Portal</h1>
-    <p>Enter your enrollment number to view your assigned clan, or upload a student roster to distribute all departments equally across 4 clans.</p>
+    <div class="brand-nav">
+        <div class="brand-lockup"><span class="brand-mark"><img src="data:image/svg+xml;base64,{BRAND_MARK}" alt="" /></span><span class="brand-name">HAVEAPICK</span><span class="brand-divider"></span><span class="brand-project">Campus Clans</span></div>
+        <a class="nav-link" href="{PROMO_URL}" target="_blank" rel="noopener noreferrer" aria-label="Explore HAVEAPICK in a new tab">Explore HAVEAPICK ↗</a>
+    </div>
+    <div class="hero-body">
+        <div class="hero-copy">
+            <div class="header-kicker">Your campus. Your clan.</div>
+            <h1>Find where you belong.</h1>
+            <p>Enter your enrollment number to reveal your clan and meet the students on your side.</p>
+        </div>
+        <img class="hero-art" src="data:image/webp;base64,{MASCOT_ART}" alt="HAVEAPICK hooded mascot with silver wordmark" />
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -488,8 +140,7 @@ tab_search, tab_admin = st.tabs([
 # TAB 1: SEARCH ENROLLMENT
 # -------------------------------------------------------------
 with tab_search:
-    st.subheader("Find Your Allocated Clan")
-    st.write("Enter your **Enrollment Number / Roll Number** below to check your clan:")
+    st.markdown('<div class="search-intro"><h2>Check your clan</h2><p>Your enrollment or roll number is all you need.</p></div>', unsafe_allow_html=True)
 
     # Find enrollment column
     cols = list(st.session_state.db.columns)
@@ -506,8 +157,7 @@ with tab_search:
     with col_input:
         user_input = st.text_input(
             "Enrollment Number",
-            placeholder="e.g. 0101CS231001 or 0101ME231025",
-            label_visibility="collapsed"
+            placeholder="e.g. 0101CS231001"
         )
     with col_btn:
         search_pressed = st.button("Search Clan", type="primary", use_container_width=True)
@@ -529,24 +179,25 @@ with tab_search:
                 dept = student.get("Department", "General")
                 year = student.get("Year", "")
                 
-                style_class = get_clan_style_class(clan_name)
-                icon = get_clan_icon(clan_name)
-
                 # Clan Display Card (zero-indented HTML so Markdown never treats it as a code block)
                 clan_logo_html = get_clan_logo_html(clan_name, size=52)
-                year_html = f'<div class="student-detail-item"><strong>Year</strong>{year}</div>' if year else ''
+                clan_label = escape(str(clan_name))
+                student_label = escape(str(student_name))
+                dept_label = escape(str(dept))
+                enrollment_label = escape(str(student[enrollment_col]))
+                year_html = f'<div class="student-detail-item"><strong>Year</strong>{escape(str(year))}</div>' if year else ''
                 card_html = (
-                    f'<div class="clan-card {style_class}">'
-                    f'<div class="clan-badge">Official Clan Allocation</div>'
-                    f'<div style="display:flex;align-items:center;gap:14px;margin-bottom:0.35rem;">'
+                    f'<div class="clan-card">'
+                    f'<div class="clan-badge">Your official clan</div>'
+                    f'<div class="clan-heading">'
                     f'{clan_logo_html}'
-                    f'<h1 style="font-size: 2.4rem; margin: 0; font-weight: 800; letter-spacing: -0.03em;">{clan_name}</h1>'
+                    f'<h2>{clan_label}</h2>'
                     f'</div>'
-                    f'<p style="font-size: 1.02rem; color: #3F3F46; margin-top: 0.35rem; margin-bottom: 1.5rem;">You are officially assigned to represent <strong style="color:#09090B;">{clan_name}</strong>.</p>'
-                    f'<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 1rem;">'
-                    f'<div class="student-detail-item"><strong>Student Name</strong>{student_name}</div>'
-                    f'<div class="student-detail-item"><strong>Enrollment No</strong><span class="mono-id">{student[enrollment_col]}</span></div>'
-                    f'<div class="student-detail-item"><strong>Department</strong>{dept}</div>'
+                    f"<p>You're part of {clan_label}. Find your teammates below and show up for your side.</p>"
+                    f'<div class="student-details">'
+                    f'<div class="student-detail-item"><strong>Student name</strong>{student_label}</div>'
+                    f'<div class="student-detail-item"><strong>Enrollment no.</strong><span class="mono-id">{enrollment_label}</span></div>'
+                    f'<div class="student-detail-item"><strong>Department</strong>{dept_label}</div>'
                     f'{year_html}'
                     f'</div></div>'
                 )
@@ -568,6 +219,17 @@ with tab_search:
             else:
                 st.error(f"Enrollment Number **'{clean_input}'** was not found in the current roster.")
                 st.info("Please check the spelling or contact the administrator to upload the updated roster.")
+
+    st.markdown(f'''
+<div class="promo-card">
+    <div class="promo-copy">
+        <span class="promo-eyebrow">From campus clans to everyday picks</span>
+        <h2>Your clan is only the beginning.</h2>
+        <p>Have a take on what matters? On HAVEAPICK, vote on polls, pick a side, and see what other people are choosing.</p>
+    </div>
+    <a class="promo-link" href="{PROMO_URL}" target="_blank" rel="noopener noreferrer" aria-label="Visit HAVEAPICK in a new tab">Explore HAVEAPICK ↗</a>
+</div>
+''', unsafe_allow_html=True)
 
 
 # -------------------------------------------------------------
@@ -884,4 +546,4 @@ if os.path.exists(logo_path):
         b64_logo = base64.b64encode(f.read()).decode("utf-8")
     logo_html = f'<a href="https://www.siasys.tech/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><span style="display:inline-flex;align-items:center;background:#09090B;padding:4px 10px;border-radius:8px;"><img src="data:image/webp;base64,{b64_logo}" alt="SIASYS" style="height:18px;width:auto;display:block;"></span></a>'
 
-st.markdown(f'<div style="margin-top: 3rem; padding: 1rem 1.5rem; background: rgba(255, 255, 255, 0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; color: #09090B; font-size: 0.85rem; font-weight: 500;"><span>Developed by Final Year Seniors (Chinmay, Nitin)</span><span style="display:inline-flex;align-items:center;gap:10px;"><span>Powered by Seasys Telecommunication, Khargone</span>{logo_html}</span></div>', unsafe_allow_html=True)
+st.markdown(f'<div class="site-footer"><span>Made for campus by final year seniors Chinmay, Jatin and Nitin. <a href="{PROMO_URL}" target="_blank" rel="noopener noreferrer">Explore HAVEAPICK ↗</a></span><span>Powered by Siasys Telecommunication, Khargone {logo_html}</span></div>', unsafe_allow_html=True)
