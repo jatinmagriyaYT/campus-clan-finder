@@ -3,15 +3,15 @@ import pandas as pd
 import io
 import os
 import json
-import hashlib
 import base64
+import time
 from html import escape
 from pathlib import Path
 from allocator import allocate_clans_balanced, generate_sample_data
+from admin_auth import MIN_PASSWORD_LENGTH, load_admin_config, save_admin_config, verify_password
 
 # Page configuration
 st.set_page_config(
-    page_title="Find Your Clan | HAVEAPICK Campus",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -25,7 +25,6 @@ BRAND_MARK = base64.b64encode((Path(__file__).parent / "assets" / "haveapick-rib
 MASCOT_ART = base64.b64encode((Path(__file__).parent / "assets" / "haveapick-hooded-mascot-hero.webp").read_bytes()).decode("ascii")
 
 DATA_FILE_CSV = "data/college_clans.csv"
-ADMIN_CONFIG_FILE = "data/admin_config.json"
 CLAN_LOGOS_FILE = "data/clan_logos.json"
 CLAN_LOGOS_DIR = "data/clan_logos"
 DEFAULT_RANDOM_CLANS = ["Nova", "Orion", "Vortex", "Aether"]
@@ -64,36 +63,6 @@ def get_clan_logo_html(clan_name: str, size: int = 44) -> str:
     initial = (str(clan_name).strip()[:1] or "C").upper()
     return f'<span style="display:inline-flex;align-items:center;justify-content:center;width:{size}px;height:{size}px;border-radius:12px;background:#111113;color:#fff;font-weight:800;font-size:{int(size*0.48)}px;flex-shrink:0;">{escape(initial)}</span>'
 
-def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
-def load_admin_config() -> dict:
-    if os.path.exists(ADMIN_CONFIG_FILE):
-        try:
-            with open(ADMIN_CONFIG_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if "username" in data and "password_hash" in data:
-                    return data
-        except Exception:
-            pass
-    default_cfg = {
-        "username": "admin",
-        "password_hash": hash_password("admin91650")
-    }
-    os.makedirs("data", exist_ok=True)
-    with open(ADMIN_CONFIG_FILE, "w", encoding="utf-8") as f:
-        json.dump(default_cfg, f, indent=2)
-    return default_cfg
-
-def save_admin_config(username: str, new_password: str):
-    os.makedirs("data", exist_ok=True)
-    cfg = {
-        "username": username,
-        "password_hash": hash_password(new_password)
-    }
-    with open(ADMIN_CONFIG_FILE, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
-
 def load_current_database():
     """Load the current allocated database."""
     if os.path.exists(DATA_FILE_CSV):
@@ -112,35 +81,24 @@ def load_current_database():
 if "db" not in st.session_state:
     st.session_state.db = load_current_database()
 
-# Header
-st.markdown(f"""
-<div class="main-header">
-    <div class="brand-nav">
-        <div class="brand-lockup"><span class="brand-mark"><img src="data:image/svg+xml;base64,{BRAND_MARK}" alt="" /></span><span class="brand-name">HAVEAPICK</span><span class="brand-divider"></span><span class="brand-project">Campus Clans</span></div>
-        <a class="nav-link" href="{PROMO_URL}" target="_blank" rel="noopener noreferrer" aria-label="Explore HAVEAPICK in a new tab">Explore HAVEAPICK ↗</a>
-    </div>
-    <div class="hero-body">
-        <div class="hero-copy">
-            <div class="header-kicker">Your campus. Your clan.</div>
-            <h1>Find where you belong.</h1>
-            <p>Enter your enrollment number to reveal your clan and meet the students on your side.</p>
+def render_student_page():
+    # Header
+    st.markdown(f"""
+    <div class="main-header">
+        <div class="brand-nav">
+            <div class="brand-lockup"><span class="brand-mark"><img src="data:image/svg+xml;base64,{BRAND_MARK}" alt="" /></span><span class="brand-name">HAVEAPICK</span><span class="brand-divider"></span><span class="brand-project">Campus Clans</span></div>
+            <a class="nav-link" href="{PROMO_URL}" target="_blank" rel="noopener noreferrer" aria-label="Explore HAVEAPICK in a new tab">Explore HAVEAPICK ↗</a>
         </div>
-        <img class="hero-art" src="data:image/webp;base64,{MASCOT_ART}" alt="HAVEAPICK hooded mascot with silver wordmark" />
+        <div class="hero-body">
+            <div class="hero-copy">
+                <div class="header-kicker">Your campus. Your clan.</div>
+                <h1>Find where you belong.</h1>
+                <p>Enter your enrollment number to reveal your clan and meet the students on your side.</p>
+            </div>
+            <img class="hero-art" src="data:image/webp;base64,{MASCOT_ART}" alt="HAVEAPICK hooded mascot with silver wordmark" />
+        </div>
     </div>
-</div>
-""", unsafe_allow_html=True)
-
-# Navigation Tabs
-tab_search, tab_admin = st.tabs([
-    "Check My Clan",
-    "Admin Panel"
-])
-
-# -------------------------------------------------------------
-# TAB 1: SEARCH ENROLLMENT
-# -------------------------------------------------------------
-with tab_search:
-    st.markdown('<div class="search-intro"><h2>Check your clan</h2><p>Your enrollment or roll number is all you need.</p></div>', unsafe_allow_html=True)
+    """, unsafe_allow_html=True)
 
     # Find enrollment column
     cols = list(st.session_state.db.columns)
@@ -171,14 +129,14 @@ with tab_search:
             db = st.session_state.db
             # Case-insensitive and trimmed search
             match = db[db[enrollment_col].astype(str).str.strip().str.upper() == clean_input]
-            
+
             if not match.empty:
                 student = match.iloc[0]
                 clan_name = student.get("Clan", "Unassigned")
                 student_name = student.get("Name", "Student")
                 dept = student.get("Department", "General")
                 year = student.get("Year", "")
-                
+
                 # Clan Display Card (zero-indented HTML so Markdown never treats it as a code block)
                 clan_logo_html = get_clan_logo_html(clan_name, size=52)
                 clan_label = escape(str(clan_name))
@@ -220,37 +178,38 @@ with tab_search:
                 st.error(f"Enrollment Number **'{clean_input}'** was not found in the current roster.")
                 st.info("Please check the spelling or contact the administrator to upload the updated roster.")
 
-    st.markdown(f'''
-<div class="promo-card">
-    <div class="promo-copy">
-        <span class="promo-eyebrow">From campus clans to everyday picks</span>
-        <h2>Your clan is only the beginning.</h2>
-        <p>Have a take on what matters? On HAVEAPICK, vote on polls, pick a side, and see what other people are choosing.</p>
-    </div>
-    <a class="promo-link" href="{PROMO_URL}" target="_blank" rel="noopener noreferrer" aria-label="Visit HAVEAPICK in a new tab">Explore HAVEAPICK ↗</a>
-</div>
-''', unsafe_allow_html=True)
-
-
-# -------------------------------------------------------------
-# TAB 2: ADMIN PANEL
-# -------------------------------------------------------------
-with tab_admin:
-    if "admin_logged_in" not in st.session_state:
-        st.session_state.admin_logged_in = False
-
+def render_admin_page():
+    st.markdown('<div class="admin-page-header">HAVEAPICK Campus Clans</div>', unsafe_allow_html=True)
     admin_cfg = load_admin_config()
+    if admin_cfg is None:
+        st.error("Admin access is disabled until a new password is set locally.")
+        st.code("python3 setup_admin.py", language="bash")
+        return
 
-    if not st.session_state.admin_logged_in:
+    authenticated_at = st.session_state.get("admin_authenticated_at")
+    if st.session_state.get("admin_logged_in") and (
+        authenticated_at is None
+        or time.monotonic() - authenticated_at >= 15 * 60
+        or st.session_state.get("admin_password_hash") != admin_cfg["password_hash"]
+    ):
+        st.session_state.admin_logged_in = False
+        st.session_state.pop("admin_authenticated_at", None)
+        st.session_state.pop("admin_password_hash", None)
+
+    if not st.session_state.get("admin_logged_in"):
         st.subheader("Admin Login")
         st.write("Sign in to manage student rosters, clan names, and portal settings.")
+        if st.session_state.pop("admin_password_updated", False):
+            st.success("Password updated. Sign in again.")
         with st.form("admin_login_form"):
             login_user = st.text_input("Username", placeholder="Enter admin username")
             login_pass = st.text_input("Password", type="password", placeholder="Enter admin password")
             submitted = st.form_submit_button("Sign In", type="primary")
             if submitted:
-                if login_user.strip() == admin_cfg["username"] and hash_password(login_pass) == admin_cfg["password_hash"]:
+                if login_user.strip() == admin_cfg["username"] and verify_password(login_pass, admin_cfg["password_hash"]):
                     st.session_state.admin_logged_in = True
+                    st.session_state.admin_authenticated_at = time.monotonic()
+                    st.session_state.admin_password_hash = admin_cfg["password_hash"]
                     st.rerun()
                 else:
                     st.error("Invalid username or password.")
@@ -261,6 +220,9 @@ with tab_admin:
         with top_col2:
             if st.button("Logout", use_container_width=True):
                 st.session_state.admin_logged_in = False
+                st.session_state.pop("admin_authenticated_at", None)
+                st.session_state.pop("admin_password_hash", None)
+                st.session_state.pop("newly_allocated", None)
                 st.rerun()
 
         # 1. Active Clan Distribution (moved from Home page)
@@ -529,21 +491,21 @@ with tab_admin:
                 new_pw = st.text_input("New Password", type="password")
                 confirm_pw = st.text_input("Confirm New Password", type="password")
                 if st.form_submit_button("Update Password", type="primary"):
-                    if hash_password(curr_pw) != admin_cfg["password_hash"]:
+                    if not verify_password(curr_pw, admin_cfg["password_hash"]):
                         st.error("Current password is incorrect.")
-                    elif len(new_pw) < 6:
-                        st.warning("New password must be at least 6 characters long.")
+                    elif len(new_pw) < MIN_PASSWORD_LENGTH:
+                        st.warning(f"New password must be at least {MIN_PASSWORD_LENGTH} characters long.")
                     elif new_pw != confirm_pw:
                         st.error("New passwords do not match.")
                     else:
                         save_admin_config(admin_cfg["username"], new_pw)
-                        st.success("Admin password updated successfully.")
+                        st.session_state.admin_logged_in = False
+                        st.session_state.admin_password_updated = True
+                        st.rerun()
 
-logo_html = ""
-logo_path = os.path.join(os.path.dirname(__file__), "assets", "siasys_logo.webp")
-if os.path.exists(logo_path):
-    with open(logo_path, "rb") as f:
-        b64_logo = base64.b64encode(f.read()).decode("utf-8")
-    logo_html = f'<a href="https://www.siasys.tech/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><span style="display:inline-flex;align-items:center;background:#09090B;padding:4px 10px;border-radius:8px;"><img src="data:image/webp;base64,{b64_logo}" alt="SIASYS" style="height:18px;width:auto;display:block;"></span></a>'
 
-st.markdown(f'<div class="site-footer"><span>Made for campus by final year seniors Chinmay, Jatin and Nitin. <a href="{PROMO_URL}" target="_blank" rel="noopener noreferrer">Explore HAVEAPICK ↗</a></span><span>Powered by Siasys Telecommunication, Khargone {logo_html}</span></div>', unsafe_allow_html=True)
+student_page = st.Page(render_student_page, title="Find Your Clan | HAVEAPICK Campus", default=True)
+admin_page = st.Page(render_admin_page, title="Admin Login | HAVEAPICK Campus", url_path="admin-login", visibility="hidden")
+st.navigation([student_page, admin_page], position="hidden").run()
+
+st.markdown(f'<div class="site-footer"><span>Made for campus by final year seniors Chinmay, Jatin and Nitin. <a href="{PROMO_URL}" target="_blank" rel="noopener noreferrer">Explore HAVEAPICK ↗</a></span></div>', unsafe_allow_html=True)

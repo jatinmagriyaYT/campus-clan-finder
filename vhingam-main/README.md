@@ -42,6 +42,10 @@ streamlit run app.py
 
 ब्राउज़र में **http://localhost:8501** अपने आप खुल जाएगा।
 
+Admin login: **http://localhost:8501/admin-login** (direct URL; it is not shown in the student navigation).
+
+Before the first admin login, run `python3 setup_admin.py` in this folder and enter a new password of at least 9 characters. The previous bundled admin password is disabled. Run the same command to reset the credentials later. Keep `data/admin_config.json` private; it is excluded from Git.
+
 ---
 
 ## 📁 फ़ाइल संरचना (Project Structure)
