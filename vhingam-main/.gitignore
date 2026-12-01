@@ -11,6 +11,7 @@ __pycache__/
 # Streamlit
 .streamlit/secrets.toml
 data/admin_config.json
+data/site_config.json
 
 # OS & IDE
 .DS_Store

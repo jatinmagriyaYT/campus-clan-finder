@@ -46,6 +46,8 @@ Admin login: **http://localhost:8501/admin-login** (direct URL; it is not shown 
 
 Before the first admin login, run `python3 setup_admin.py` in this folder and enter a new password of at least 9 characters. The previous bundled admin password is disabled. Run the same command to reset the credentials later. Keep `data/admin_config.json` private; it is excluded from Git.
 
+Students see their clan in a popup after searching. The **Vote for your clan** button uses `https://haveapick.com/` until an admin changes it in **Admin Login → Vote Link**. The saved link is stored locally in `data/site_config.json` and is excluded from Git.
+
 ---
 
 ## 📁 फ़ाइल संरचना (Project Structure)

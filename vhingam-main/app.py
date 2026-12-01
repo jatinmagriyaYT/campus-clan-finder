@@ -9,6 +9,7 @@ from html import escape
 from pathlib import Path
 from allocator import allocate_clans_balanced, generate_sample_data
 from admin_auth import MIN_PASSWORD_LENGTH, load_admin_config, save_admin_config, verify_password
+from portal_settings import load_vote_url, save_vote_url
 
 # Page configuration
 st.set_page_config(
@@ -81,6 +82,47 @@ def load_current_database():
 if "db" not in st.session_state:
     st.session_state.db = load_current_database()
 
+@st.dialog("Your clan is here", width="medium")
+def show_clan_dialog(student, enrollment_col):
+    clan_name = student.get("Clan", "Unassigned")
+    student_name = student.get("Name", "Student")
+    dept = student.get("Department", "General")
+    year = student.get("Year", "")
+
+    clan_logo_html = get_clan_logo_html(clan_name, size=52)
+    clan_label = escape(str(clan_name))
+    student_label = escape(str(student_name))
+    dept_label = escape(str(dept))
+    enrollment_label = escape(str(student[enrollment_col]))
+    year_html = f'<div class="student-detail-item"><strong>Year</strong>{escape(str(year))}</div>' if year else ''
+    card_html = (
+        f'<div class="clan-result"><div class="clan-card">'
+        f'<div class="clan-badge">Your official clan</div>'
+        f'<div class="clan-heading">'
+        f'{clan_logo_html}'
+        f'<h2>{clan_label}</h2>'
+        f'</div>'
+        f"<p>You're part of {clan_label}. Find your teammates below and show up for your side.</p>"
+        f'<div class="student-details">'
+        f'<div class="student-detail-item"><strong>Student name</strong>{student_label}</div>'
+        f'<div class="student-detail-item"><strong>Enrollment no.</strong><span class="mono-id">{enrollment_label}</span></div>'
+        f'<div class="student-detail-item"><strong>Department</strong>{dept_label}</div>'
+        f'{year_html}'
+        f'</div></div>'
+        f'<a class="vote-clan-link" href="{escape(load_vote_url(), quote=True)}" target="_blank" rel="noopener noreferrer">Vote for your clan ↗</a>'
+        f'</div>'
+    )
+    st.markdown(card_html, unsafe_allow_html=True)
+
+    db = st.session_state.db
+    dept_col = next((c for c in db.columns if "dept" in c.lower() or "branch" in c.lower()), None)
+    if dept_col and dept:
+        teammates = db[(db["Clan"] == clan_name) & (db[dept_col] == dept) & (db[enrollment_col].astype(str).str.strip().str.upper() != str(student[enrollment_col]).strip().upper())]
+        if not teammates.empty:
+            with st.expander(f"Clan Teammates from {dept} ({len(teammates)} members)"):
+                display_cols = [c for c in [enrollment_col, "Name", dept_col, "Year"] if c in teammates.columns]
+                st.dataframe(teammates[display_cols], use_container_width=True, hide_index=True)
+
 def render_student_page():
     # Header
     st.markdown(f"""
@@ -110,18 +152,19 @@ def render_student_page():
     if not enrollment_col and len(cols) > 0:
         enrollment_col = cols[0]
 
-    # Search bar in columns
-    col_input, col_btn = st.columns([4, 1])
-    with col_input:
-        user_input = st.text_input(
-            "Enrollment Number",
-            placeholder="e.g. 0101CS231001"
-        )
-    with col_btn:
-        search_pressed = st.button("Search Clan", type="primary", use_container_width=True)
+    # Submit only on search so closing the dialog does not reopen it.
+    with st.form("clan_search", border=False):
+        col_input, col_btn = st.columns([4, 1])
+        with col_input:
+            user_input = st.text_input(
+                "Enrollment Number",
+                placeholder="e.g. 0101CS231001"
+            )
+        with col_btn:
+            search_pressed = st.form_submit_button("Search Clan", type="primary", use_container_width=True)
 
     # Process search
-    if user_input or search_pressed:
+    if search_pressed:
         clean_input = user_input.strip().upper()
         if not clean_input:
             st.warning("Please enter an enrollment number.")
@@ -131,49 +174,7 @@ def render_student_page():
             match = db[db[enrollment_col].astype(str).str.strip().str.upper() == clean_input]
 
             if not match.empty:
-                student = match.iloc[0]
-                clan_name = student.get("Clan", "Unassigned")
-                student_name = student.get("Name", "Student")
-                dept = student.get("Department", "General")
-                year = student.get("Year", "")
-
-                # Clan Display Card (zero-indented HTML so Markdown never treats it as a code block)
-                clan_logo_html = get_clan_logo_html(clan_name, size=52)
-                clan_label = escape(str(clan_name))
-                student_label = escape(str(student_name))
-                dept_label = escape(str(dept))
-                enrollment_label = escape(str(student[enrollment_col]))
-                year_html = f'<div class="student-detail-item"><strong>Year</strong>{escape(str(year))}</div>' if year else ''
-                card_html = (
-                    f'<div class="clan-card">'
-                    f'<div class="clan-badge">Your official clan</div>'
-                    f'<div class="clan-heading">'
-                    f'{clan_logo_html}'
-                    f'<h2>{clan_label}</h2>'
-                    f'</div>'
-                    f"<p>You're part of {clan_label}. Find your teammates below and show up for your side.</p>"
-                    f'<div class="student-details">'
-                    f'<div class="student-detail-item"><strong>Student name</strong>{student_label}</div>'
-                    f'<div class="student-detail-item"><strong>Enrollment no.</strong><span class="mono-id">{enrollment_label}</span></div>'
-                    f'<div class="student-detail-item"><strong>Department</strong>{dept_label}</div>'
-                    f'{year_html}'
-                    f'</div></div>'
-                )
-                st.markdown(card_html, unsafe_allow_html=True)
-
-                # Show team members from same department in this clan
-                dept_col = None
-                for c in db.columns:
-                    if "dept" in c.lower() or "branch" in c.lower():
-                        dept_col = c
-                        break
-
-                if dept_col and dept:
-                    teammates = db[(db["Clan"] == clan_name) & (db[dept_col] == dept) & (db[enrollment_col].astype(str).str.strip().str.upper() != clean_input)]
-                    if not teammates.empty:
-                        with st.expander(f"Clan Teammates from {dept} ({len(teammates)} members)"):
-                            display_cols = [c for c in [enrollment_col, "Name", dept_col, "Year"] if c in teammates.columns]
-                            st.dataframe(teammates[display_cols], use_container_width=True, hide_index=True)
+                show_clan_dialog(match.iloc[0], enrollment_col)
             else:
                 st.error(f"Enrollment Number **'{clean_input}'** was not found in the current roster.")
                 st.info("Please check the spelling or contact the administrator to upload the updated roster.")
@@ -238,10 +239,11 @@ def render_admin_page():
 
         st.markdown("<div style='margin-top: 2rem;'></div>", unsafe_allow_html=True)
 
-        admin_sec_upload, admin_sec_edit, admin_sec_dir, admin_sec_pass = st.tabs([
+        admin_sec_upload, admin_sec_edit, admin_sec_dir, admin_sec_vote, admin_sec_pass = st.tabs([
             "Upload & Allocate",
             "Edit Clan Names",
             "Directory & Stats",
+            "Vote Link",
             "Security"
         ])
 
@@ -483,7 +485,20 @@ def render_admin_page():
                     dept_chart_data = pd.crosstab(db[dept_col], db["Clan"])
                     st.bar_chart(dept_chart_data)
 
-        # --- SUBTAB 4: ADMIN SECURITY (CHANGE PASSWORD) ---
+        with admin_sec_vote:
+            st.markdown("#### Clan Voting Link")
+            st.write("The Vote for your clan button in the result popup opens this link in a new tab.")
+            with st.form("vote_link_form"):
+                vote_url = st.text_input("Vote URL", value=load_vote_url(), placeholder="https://haveapick.com/your-poll")
+                if st.form_submit_button("Save Vote Link", type="primary"):
+                    try:
+                        save_vote_url(vote_url)
+                    except ValueError as error:
+                        st.error(str(error))
+                    else:
+                        st.success("Vote link saved.")
+
+        # --- ADMIN SECURITY (CHANGE PASSWORD) ---
         with admin_sec_pass:
             st.markdown("#### Change Admin Password")
             with st.form("change_password_form"):
